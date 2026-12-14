@@ -15,14 +15,13 @@ Beijing University of Posts and Telecommunications
 
 **Make the intended person respond to the right voice, at the right time.**
 
-[Method](#method) · [Results](#results) · [Getting started](#getting-started) · [Integration](docs/INTEGRATION.md) · [Implementation notes](docs/IMPLEMENTATION_NOTES.md) · [Citation](#citation)
+[Method](#method) · [Results](#results) · [Getting started](#getting-started) · [Usage guide](docs/INTEGRATION.md) · [Implementation notes](docs/IMPLEMENTATION_NOTES.md) · [Citation](#citation)
 
 </div>
 
 ![AttuneTalk overview: semantic speaker–face binding followed by reward-based trajectory optimization.](assets/overview.png)
 
 AttuneTalk is a **training-free** framework for multi-person talking video generation. Given a reference image and a conversation, it addresses speaker–face misbinding, mouth-motion leakage between people, and unintended responses to offscreen speech. A VLM first infers who should drive each visible face. That binding then guides both denoising proposals and the decision to retain them.
-
 
 ## Method
 
@@ -44,7 +43,7 @@ Results on **290 EasyCom / 310 HQ-OpenHumanVid clips**.
 | HunyuanVideo-Avatar | 0.375 / 0.395 | 0.426 / 1.281 | 143.971 / 106.198 | 2.258 |
 | **AttuneTalk + HunyuanVideo-Avatar** | **0.700 / 0.883** | **1.316 / 1.790** | **109.999 / 93.220** | **4.453** |
 
-The user study used 20 raters and 126 anonymized outputs, with source videos as references. BindAcc evaluates realized speaker attribution; generic lip synchronization alone does not establish that the correct person speaks. See [Evaluation](docs/INTEGRATION.md#evaluation) for the distinction between the released annotation checker and the paper's generation metrics.
+The user study used 20 raters and 126 anonymized outputs, with source videos as references. BindAcc evaluates realized speaker attribution; generic lip synchronization alone does not establish that the correct person speaks.
 
 ## Getting started
 
@@ -61,7 +60,7 @@ python -m scripts.demo_reward
 
 The demo compares intended and swapped speaker–face bindings using the local margin and global identifiability gap.
 
-For speaker evidence, semantic binding, and backbone integration, follow the [installation and integration guide](docs/INTEGRATION.md). Configuration templates are in `speaker/config.yaml` and `memory/pipeline.yaml`; API credentials are supplied through `ATTUNETALK_API_KEY`.
+For speaker evidence extraction, semantic binding, and video generation, follow the [usage guide](docs/INTEGRATION.md). Configuration templates are in `speaker/config.yaml` and `memory/pipeline.yaml`; API credentials are supplied through `ATTUNETALK_API_KEY`.
 
 The processing stages are:
 
@@ -83,7 +82,7 @@ python -m run_evolve.trajectory_search --help        # HunyuanVideo-Avatar
 python -m run_evolve.trajectory_search_multi --help  # MultiTalk
 ```
 
-See [Integration](docs/INTEGRATION.md) for the required backbone interfaces, generation commands, and evaluation protocol, and [Implementation notes](docs/IMPLEMENTATION_NOTES.md) for code details.
+See the [usage guide](docs/INTEGRATION.md) for model configuration, generation commands, and evaluation settings, and [implementation notes](docs/IMPLEMENTATION_NOTES.md) for method details.
 
 ## Repository layout
 
@@ -94,7 +93,7 @@ run_evolve/              Rewards, trajectory editors, preparation, task queue
 examples/                Clip-manifest schema example
 tests/                   CPU and optional PyTorch regression tests
 scripts/                 Reward demo and privacy checks
-docs/                    Integration contracts and implementation audit
+docs/                    Configuration and method implementation
 assets/                  Method overview from the camera-ready paper
 ```
 
@@ -114,6 +113,6 @@ assets/                  Method overview from the camera-ready paper
 
 We thank the authors of [MultiTalk](https://github.com/MeiGen-AI/MultiTalk), [HunyuanVideo-Avatar](https://github.com/Tencent-Hunyuan/HunyuanVideo-Avatar), [DiariZen](https://github.com/BUTSpeechFIT/DiariZen), [WeSpeaker](https://github.com/wenet-e2e/wespeaker), [WhisperX](https://github.com/m-bain/whisperX), [InsightFace](https://github.com/deepinsight/insightface), [Qwen2-Audio](https://huggingface.co/Qwen/Qwen2-Audio-7B-Instruct), and [SyncNet](https://github.com/joonson/syncnet_python).
 
-AttuneTalk source code uses the [MIT License](LICENSE). External code, checkpoints, datasets, and paper figures retain their respective terms. Model weights and dataset media are not bundled.
+AttuneTalk source code uses the [MIT License](LICENSE). External code, checkpoints, datasets, and paper figures retain their respective terms. Obtain pretrained models and datasets from the respective upstream projects.
 
 Please report reproducible issues with commands, dependency versions, and sanitized logs. Remove credentials, personal paths, and private media before sharing.
