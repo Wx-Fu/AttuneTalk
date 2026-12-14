@@ -2,52 +2,81 @@
 
 # AttuneTalk
 
-### VLM-Guided Semantic Binding and Reward-Based Trajectory Optimization for Multi-Person Talking Video Generation
+### VLM-Guided Semantic Binding and Reward-Based Trajectory Optimization<br>for Multi-Person Talking Video Generation
 
-**AAAI 2027 · Accepted**
-
-Wenxin Fu · Wenbing Yang · Yizhong Geng · Tuo Hao · Keqin Tang · Yingming Gao · Ya Li
+Wenxin Fu · Wenbing Yang · Yizhong Geng · Tuo Hao<br>
+Keqin Tang · Yingming Gao · Ya Li
 
 Beijing University of Posts and Telecommunications
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Core checks](https://github.com/Wx-Fu/AttuneTalk/actions/workflows/ci.yml/badge.svg)](https://github.com/Wx-Fu/AttuneTalk/actions/workflows/ci.yml)
+[![AAAI 2027](https://img.shields.io/badge/AAAI_2027-Accepted-7C5CBF?style=flat-square)](#citation)
+[![MIT License](https://img.shields.io/badge/License-MIT-4388CC?style=flat-square)](LICENSE)
 
-**Make the intended person respond to the right voice, at the right time.**
-
-[Method](#method) · [Results](#results) · [Getting started](#getting-started) · [Usage guide](docs/INTEGRATION.md) · [Implementation notes](docs/IMPLEMENTATION_NOTES.md) · [Citation](#citation)
+[Overview](#overview) · [Method](#method) · [Results](#results) · [Quick start](#quick-start) · [Citation](#citation)
 
 </div>
 
-![AttuneTalk overview: semantic speaker–face binding followed by reward-based trajectory optimization.](assets/overview.png)
+## Overview
 
-AttuneTalk is a **training-free** framework for multi-person talking video generation. Given a reference image and a conversation, it addresses speaker–face misbinding, mouth-motion leakage between people, and unintended responses to offscreen speech. A VLM first infers who should drive each visible face. That binding then guides both denoising proposals and the decision to retain them.
+**Who speaks matters as much as how well the lips synchronize.**
+
+AttuneTalk is a **training-free** framework that connects semantic speaker–face binding with generation-time feedback. Given a reference image and a conversation, a VLM infers which visible face, if any, corresponds to each speaker. Reward-based trajectory optimization then uses this plan to guide speaker-specific denoising edits and select continuations that better realize the intended binding.
+
+The framework addresses **misbinding**, **cross-speaker mouth-motion leakage**, and **offscreen speech spill**, and is evaluated on **MultiTalk** and **HunyuanVideo-Avatar**.
+
+<p align="center">
+  <img src="assets/overview.png" width="100%" alt="AttuneTalk: VLM-guided speaker–face binding and reward-based trajectory optimization.">
+  <br>
+  <sub>Semantic binding guides both the denoising proposals and the feedback used to select them.</sub>
+</p>
 
 ## Method
 
-1. **Semantic binding.** Diarized speech, ASR, acoustic captions, and labeled face evidence produce an explicit partial one-to-one speaker–face plan. Offscreen speakers remain unbound; uncertain visible assignments carry lower weight.
-2. **Binding-aware feedback.** Local margins compare each intended pair with mismatches; a global gap compares the full binding with alternative assignments. Leakage and visual penalties complete the reward.
-3. **Speaker-specific trajectory search.** Full and speaker-muted predictions provide denoising directions. Edits are decorrelated and localized to the assigned mouth and speaking interval. Short previews determine branch acceptance; **checkpoint branching does not query SyncNet**.
-4. **Selection and refinement.** Complete trajectories are rescored with SyncNet-derived binding evidence. The default search explores **four seeds**, refines the **top two from saved states**, and returns the highest-reward initial or refined candidate.
+1. **Establish the binding.** Combine dialogue content, acoustic descriptions, turn structure, and face evidence into a partial one-to-one speaker–face plan, including offscreen decisions and confidence scores.
+2. **Propose localized edits.** Compare full and speaker-muted predictions to estimate each speaker's denoising contribution. Decorrelate these directions and localize edits to the assigned mouth and speaking interval.
+3. **Select better continuations.** Score previews using intended synchronization, local and global binding margins, mouth-motion leakage, and visual quality. Retain improvements that satisfy the visual and perturbation constraints.
+4. **Search and refine.** Rank complete trajectories with the binding-aware reward. Explore four seeds, refine the top two from saved states, and return the highest-reward candidate.
 
-Binding provides feedback throughout generation while the backbone parameters remain frozen. Speaker-dominant windows guide targeted edits; all audio streams, including overlapping speech, remain in the backbone input.
+The backbone parameters remain frozen throughout this process. All audio streams condition generation; targeted edits follow windows with a dominant visible speaker.
 
 ## Results
 
-Selected results from **Table 1** on **290 EasyCom / 310 HQ-OpenHumanVid clips**.
+Selected backbone comparisons from **Table 1** of the paper. Higher is better for BindAcc and Sync-C; lower is better for Sync-D, FID, and FVD.
 
-| Method | BindAcc ↑ EasyCom / HQ | Sync-C ↑ EasyCom / HQ | FVD ↓ EasyCom / HQ | Consistency MOS ↑ |
-| --- | --- | --- | --- | --- |
-| MultiTalk | 0.312 / 0.491 | 0.376 / 1.213 | 147.882 / 112.157 | 2.561 |
-| **AttuneTalk + MultiTalk** | **0.683 / 0.764** | **1.215 / 1.517** | **103.599 / 93.270** | **3.897** |
-| HunyuanVideo-Avatar | 0.375 / 0.395 | 0.426 / 1.281 | 143.971 / 106.198 | 2.258 |
-| **AttuneTalk + HunyuanVideo-Avatar** | **0.700 / 0.883** | **1.316 / 1.790** | **109.999 / 93.220** | **4.453** |
+### EasyCom · 290 clips
 
-The user study used 20 raters and 126 anonymized outputs, with source videos as references. BindAcc evaluates realized speaker attribution; generic lip synchronization alone does not establish that the correct person speaks.
+| Method | BindAcc ↑ | Sync-C ↑ | Sync-D ↓ | FID ↓ | FVD ↓ |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| MultiTalk | 0.312 | 0.376 | 7.893 | 140.509 | 147.882 |
+| **MultiTalk + AttuneTalk** | 0.683 | 1.215 | 10.640 | 122.402 | 103.599 |
+| HunyuanVideo-Avatar | 0.375 | 0.426 | 7.553 | 134.388 | 143.971 |
+| **HunyuanVideo-Avatar + AttuneTalk** | 0.700 | 1.316 | 10.867 | 123.236 | 109.999 |
 
-## Getting started
+### HQ-OpenHumanVid · 310 clips
 
-Use Python **3.10 or 3.11**. The reward demo runs on CPU without model weights or an API key:
+| Method | BindAcc ↑ | Sync-C ↑ | Sync-D ↓ | FID ↓ | FVD ↓ |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| MultiTalk | 0.491 | 1.213 | 10.505 | 128.139 | 112.157 |
+| **MultiTalk + AttuneTalk** | 0.764 | 1.517 | 10.153 | 112.610 | 93.270 |
+| HunyuanVideo-Avatar | 0.395 | 1.281 | 10.933 | 124.149 | 106.198 |
+| **HunyuanVideo-Avatar + AttuneTalk** | 0.883 | 1.790 | 10.321 | 112.880 | 93.220 |
+
+### Human evaluation
+
+**20 raters · 126 anonymized outputs · 5-point MOS**, with source videos as references. Consistency measures speaker–face agreement; naturalness measures facial motion quality and temporal stability.
+
+| Method | Consistency ↑ | Naturalness ↑ |
+| :--- | ---: | ---: |
+| MultiTalk | 2.561 | 2.461 |
+| **MultiTalk + AttuneTalk** | 3.897 | 3.736 |
+| HunyuanVideo-Avatar | 2.258 | 3.392 |
+| **HunyuanVideo-Avatar + AttuneTalk** | 4.453 | 4.222 |
+
+## Quick start
+
+### Install
+
+Use **Python 3.10 or 3.11**.
 
 ```bash
 git clone https://github.com/Wx-Fu/AttuneTalk.git
@@ -55,46 +84,23 @@ cd AttuneTalk
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+```
+
+### Explore the binding reward
+
+```bash
 python -m scripts.demo_reward
 ```
 
-The demo compares intended and swapped speaker–face bindings using the local margin and global identifiability gap.
+This CPU example compares intended and swapped speaker–face assignments through the local margin and global identifiability gap.
 
-For speaker evidence extraction, semantic binding, and video generation, follow the [usage guide](docs/INTEGRATION.md). Configuration templates are in `speaker/config.yaml` and `memory/pipeline.yaml`; API credentials are supplied through `ATTUNETALK_API_KEY`.
+### Generate videos
 
-The processing stages are:
-
-```text
-Reference image + conversation
-  → diarization, ASR, alignment, and acoustic captions
-  → face evidence and VLM speaker–face binding
-  → speaker-specific denoising proposals and preview selection
-  → multi-seed ranking and saved-state refinement
-  → output video
-```
-
-[examples/clips.example.json](examples/clips.example.json) illustrates the RTO input format. Each speaker's audio retains the original timeline, including silence. Face IDs use zero-based global indices; `"offscreen"`/`null` indicates no visible target.
-
-Search entry points:
+Follow the [usage guide](docs/INTEGRATION.md) for model setup, speaker evidence extraction, semantic binding, and generation commands. The [input example](examples/clips.example.json) illustrates the speaker tracks and binding plan used by RTO.
 
 ```bash
 python -m run_evolve.trajectory_search --help        # HunyuanVideo-Avatar
 python -m run_evolve.trajectory_search_multi --help  # MultiTalk
-```
-
-See the [usage guide](docs/INTEGRATION.md) for model configuration, generation commands, and evaluation settings, and [implementation notes](docs/IMPLEMENTATION_NOTES.md) for method details.
-
-## Repository layout
-
-```text
-speaker/                 Diarization, ASR, alignment, acoustic captioning
-memory/                  Face evidence, VLM binding, annotation checker
-run_evolve/              Rewards, trajectory editors, preparation, task queue
-examples/                Clip-manifest schema example
-tests/                   CPU and optional PyTorch regression tests
-scripts/                 Reward demo and privacy checks
-docs/                    Configuration and method implementation
-assets/                  Method overview from the camera-ready paper
 ```
 
 ## Citation
@@ -109,10 +115,8 @@ assets/                  Method overview from the camera-ready paper
 }
 ```
 
-## Acknowledgments and licensing
+## Acknowledgments
 
-We thank the authors of [MultiTalk](https://github.com/MeiGen-AI/MultiTalk), [HunyuanVideo-Avatar](https://github.com/Tencent-Hunyuan/HunyuanVideo-Avatar), [DiariZen](https://github.com/BUTSpeechFIT/DiariZen), [WeSpeaker](https://github.com/wenet-e2e/wespeaker), [WhisperX](https://github.com/m-bain/whisperX), [InsightFace](https://github.com/deepinsight/insightface), [Qwen2-Audio](https://huggingface.co/Qwen/Qwen2-Audio-7B-Instruct), and [SyncNet](https://github.com/joonson/syncnet_python).
+Built on the work of [MultiTalk](https://github.com/MeiGen-AI/MultiTalk), [HunyuanVideo-Avatar](https://github.com/Tencent-Hunyuan/HunyuanVideo-Avatar), [DiariZen](https://github.com/BUTSpeechFIT/DiariZen), [WeSpeaker](https://github.com/wenet-e2e/wespeaker), [WhisperX](https://github.com/m-bain/whisperX), [InsightFace](https://github.com/deepinsight/insightface), [Qwen2-Audio](https://huggingface.co/Qwen/Qwen2-Audio-7B-Instruct), and [SyncNet](https://github.com/joonson/syncnet_python). We thank their authors for sharing their research and code.
 
-AttuneTalk source code uses the [MIT License](LICENSE). External code, checkpoints, datasets, and paper figures retain their respective terms. Obtain pretrained models and datasets from the respective upstream projects.
-
-Please report reproducible issues with commands, dependency versions, and sanitized logs. Remove credentials, personal paths, and private media before sharing.
+AttuneTalk source code is available under the [MIT License](LICENSE). Third-party code, models, data, and figures retain their respective licenses.
