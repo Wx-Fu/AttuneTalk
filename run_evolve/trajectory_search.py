@@ -1,3 +1,6 @@
+from .gating import latent_gate
+from .selection import select_preview_branch
+from .directions import decorrelate_speaker_directions
 from .task_queue import (
     atomic_json,
     qread,
@@ -97,15 +100,14 @@ class HunyuanTrajectoryRewardEditor:
 
     def _temporal_gate(self, audio_idx, T, device, dtype, offset_frames=0):
         gates = self.prep.get("audio_active_frames") or []
-        if audio_idx >= len(gates) or not gates[audio_idx]:
-            return torch.zeros((1, 1, T, 1, 1), device=device, dtype=dtype)
-        src = gates[audio_idx]
-        vals = []
-        for ti in range(T):
-            s = int(offset_frames + ti * 4)
-            e = int(min(len(src), s + 4))
-            vals.append(float(sum(src[s:e])) / max(1, e - s) if s < len(src) else 0.0)
-        return torch.tensor(vals, device=device, dtype=dtype)[None, None, :, None, None]
+        return latent_gate(
+            gates[audio_idx] if audio_idx < len(gates) else [],
+            T,
+            device,
+            dtype,
+            offset=offset_frames,
+            batched=True,
+        )
 
     def _forward_pred(self, pipeline, latent, timestep, ctx, audio, face_mask):
         tr = pipeline.transformer
@@ -141,57 +143,35 @@ class HunyuanTrajectoryRewardEditor:
 
     def _audio_deltas(self, ctx, latent, timestep, pipeline):
         evo = ctx.get("evolve_context") or {}
-        auds, fms = evo.get("speaker_audio_prompts"), evo.get("speaker_face_masks")
-        if not auds or fms is None:
-            return {}
-        out = {}
-        z = latent.to(pipeline._execution_device)
-        # HunyuanVideo-Avatar exposes one audio-prompt tensor and one spatial
-        # mask per forward.  Compose the complete multi-speaker condition in
-        # prompt space, then obtain each speaker contribution with a genuine
-        # leave-one-speaker-out ablation.  All other speaker prompts, the union
-        # face mask, and the remaining backbone conditions stay fixed.
-        joint_audio = torch.stack(
-            [au.to(z.device, dtype=ctx["target_dtype"]) for au in auds], dim=0
-        ).sum(dim=0)
-        joint_mask = (
-            fms.to(z.device, dtype=ctx["target_dtype"])
-            .sum(dim=0, keepdim=True)
-            .clamp(0, 1)
-        )
-        full = self._forward_pred(pipeline, z, timestep, ctx, joint_audio, joint_mask)
-        for a in range(len(auds)):
-            if a >= fms.shape[0]:
-                continue
-            au = auds[a].to(z.device, dtype=ctx["target_dtype"])
-            muted = self._forward_pred(
-                pipeline, z, timestep, ctx, joint_audio - au, joint_mask
+        full_audio = evo.get("full_audio_prompts")
+        muted_audio = evo.get("speaker_muted_audio_prompts")
+        face_mask = evo.get("conditioning_face_mask")
+        if full_audio is None or muted_audio is None or face_mask is None:
+            raise RuntimeError(
+                "Eq. (6) requires the actual full audio condition, per-speaker muted conditions, and the unchanged conditioning face mask"
             )
-            out[a] = (full - muted).to(latent.dtype)
+        expected = len(self.prep["audios"])
+        if len(muted_audio) != expected:
+            raise ValueError("One muted audio condition is required for each speaker")
+        z = latent.to(pipeline._execution_device)
+        full_audio = full_audio.to(z.device, dtype=ctx["target_dtype"])
+        mask = face_mask.to(z.device, dtype=ctx["target_dtype"])
+        with torch.no_grad():
+            full = self._forward_pred(pipeline, z, timestep, ctx, full_audio, mask)
+            out = {}
+            for audio_idx, muted in enumerate(muted_audio):
+                muted = muted.to(z.device, dtype=ctx["target_dtype"])
+                if muted.shape != full_audio.shape:
+                    raise ValueError(
+                        "Muting must preserve the full audio-condition shape"
+                    )
+                dropped = self._forward_pred(pipeline, z, timestep, ctx, muted, mask)
+                out[audio_idx] = (full - dropped).detach().to(latent.dtype)
         return out
 
     def _specific_deltas(self, deltas):
-        keys = sorted(deltas)
-        if len(keys) <= 1:
-            self.last_specific_ratios = {int(k): 1.0 for k in keys}
-            return deltas
-        flats = {k: deltas[k].float().flatten() for k in keys}
-        out, ratios = {}, {}
-        for k in keys:
-            r = flats[k].clone()
-            for q in keys:
-                if q == k:
-                    continue
-                u = flats[q]
-                r = r - (torch.dot(r, u) / torch.dot(u, u).clamp_min(1e-6)) * u
-            rr = r.view_as(deltas[k]).to(deltas[k].dtype)
-            ratio = float(rr.norm() / deltas[k].norm().clamp_min(1e-6))
-            if ratio < 0.15:
-                rr = 0.5 * rr + 0.5 * deltas[k]
-            out[k] = rr.detach()
-            ratios[int(k)] = ratio
-        self.last_specific_ratios = ratios
-        return out
+        result, self.last_specific_ratios = decorrelate_speaker_directions(deltas)
+        return result
 
     def _smooth_bump(self, T, center, width, device, dtype):
         x = torch.linspace(0, 1, T, device=device, dtype=dtype)
@@ -233,7 +213,15 @@ class HunyuanTrajectoryRewardEditor:
                 # A semantic null/offscreen edge removes this audio's motion
                 # contribution from every visible mouth.  It remains editable
                 # in the all-null case instead of degenerating to no-op search.
-                edit = edit - d * roi * dg
+                gate = latent_gate(
+                    self.prep.get("proposal_allowed_frames", []),
+                    latent.shape[2],
+                    latent.device,
+                    latent.dtype,
+                    offset=offset,
+                    batched=True,
+                )
+                edit = edit - d * roi * dg * gate
                 continue
             if i >= masks.shape[0]:
                 continue
@@ -362,9 +350,7 @@ class HunyuanTrajectoryRewardEditor:
                 scored.append(
                     (rew["score"], rew["branch"], nxt if ok else base_next, rew)
                 )
-        acc = [x for x in scored if x[3].get("accept")]
-        acc.sort(key=lambda x: x[3].get("relative_score", x[0]), reverse=True)
-        _, name, best, rew = acc[0]
+        _, name, best, rew = select_preview_branch(scored)
         self.history.append(rew)
         self.choices.append(
             {

@@ -1,3 +1,4 @@
+from .selection import accept_preview
 from .audio import read_wav as _read_wav, wav_env
 from .assignment import matching_identifiability_reward
 import os, subprocess
@@ -176,13 +177,13 @@ def build_schedule(audio_paths, windows, speaker_plan=None):
         order = np.argsort(-vals)
         top = int(order[0])
         sec = float(vals[order[1]]) if na > 1 else -160.0
-        if top in off or top not in visible:
+        if na > 1 and float(vals[top] - sec) < OWN_DOM_DB:
+            typ, owner = "overlap", None
+        elif top in off or top not in visible:
             typ, owner = "offscreen", None
-        elif na == 1 or float(vals[top] - sec) >= OWN_DOM_DB:
+        else:
             typ, owner = "own", top
             owned[top][wi] = True
-        else:
-            typ, owner = "overlap", None
         ownership.append(
             {
                 "window_idx": wi,
@@ -693,78 +694,14 @@ def score_preview_x0(
     return out
 
 
-def accept_candidate(cand, base, step_frac):
-    owner_gain = cand.get("binding_positive", 0.0) - base.get("binding_positive", 0.0)
-    margin_gain = cand.get("binding_margin", -1e9) - base.get("binding_margin", -1e9)
-    match_gain = cand.get("matching_margin", 0.0) - base.get("matching_margin", 0.0)
-    non_gain = base.get("nonowner_sync_max", 0.0) - cand.get("nonowner_sync_max", 0.0)
-    wrong_gain = base.get("wrong_audio_sync_max", 0.0) - cand.get(
-        "wrong_audio_sync_max", 0.0
-    )
-    leak_gain = base.get("silence_leak_mean", 0.0) - cand.get("silence_leak_mean", 0.0)
-    binding_rel = (
-        owner_gain
-        + 2 * margin_gain
-        + 2.5 * match_gain
-        + non_gain
-        + wrong_gain
-        + 0.5 * leak_gain
-    )
-    reward_gain = float(cand.get("score", -1e9) - base.get("score", -1e9))
-    cand["binding_relative_score"] = float(binding_rel)
-    cand["relative_score"] = reward_gain
-    cand["relative_terms"] = {
-        "owner_gain": float(owner_gain),
-        "margin_gain": float(margin_gain),
-        "matching_gain": float(match_gain),
-        "nonowner_gain": float(non_gain),
-        "wrong_gain": float(wrong_gain),
-        "leak_gain": float(leak_gain),
-        "reward_gain": reward_gain,
-    }
-    all_null = bool(
-        cand.get("all_null_plan", False) and base.get("all_null_plan", False)
-    )
-    if not all_null and binding_rel <= 0:
-        return False, "relative_binding_score"
-    if reward_gain <= 0:
-        return False, "reward"
-    if cand.get("binding_worst_margin", -1e9) + 0.02 < base.get(
-        "binding_worst_margin", -1e9
-    ):
-        return False, "worst_margin"
-    if cand.get("matching_margin", -1e9) + 0.02 < base.get("matching_margin", -1e9):
-        return False, "matching_margin"
-    if (
-        cand.get("visual_noise", 0.0)
-        > base.get("visual_noise", 0.0) * VISUAL_NOISE_RATIO + VISUAL_NOISE_EPS
-    ):
-        return False, "noise"
-    if cand.get("visual_shift", 0.0) > VISUAL_SHIFT_MAX:
-        return False, "shift"
-    if (
-        step_frac > 0.65
-        and cand.get("temporal_jitter", 0.0) > base.get("temporal_jitter", 0.0) + 0.01
-    ):
-        return False, "late_jitter"
-    rel_norm = float(cand.get("velocity_rel_norm", 0.0))
-    nonmouth = float(cand.get("velocity_nonmouth_ratio", 0.0))
-    cos = float(cand.get("velocity_cos", 1.0))
-    max_rel = 0.020 if step_frac < 0.55 else 0.012
-    if rel_norm > max_rel:
-        return False, "velocity_rel_norm"
-    if cos < 0.995:
-        return False, "velocity_cos"
-    if nonmouth > 0.35:
-        return False, "nonmouth_velocity"
-    cand["relative_score"] = float(
-        cand["relative_score"]
-        - 2.0 * rel_norm
-        - 0.5 * max(0.0, 0.995 - cos)
-        - 0.5 * max(0.0, nonmouth - 0.20)
-    )
-    return (cand["relative_score"] > 0.0), (
-        None if cand["relative_score"] > 0.0 else "velocity_penalty"
+def accept_candidate(candidate, base, step_frac):
+    return accept_preview(
+        candidate,
+        base,
+        step_frac,
+        noise_ratio=VISUAL_NOISE_RATIO,
+        noise_eps=VISUAL_NOISE_EPS,
+        shift_max=VISUAL_SHIFT_MAX,
     )
 
 

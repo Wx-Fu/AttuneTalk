@@ -14,7 +14,15 @@ This guide covers preprocessing configuration, the manifest schema, backbone ada
 
 With `whisperx.language: auto`, the alignment model is selected after Whisper detects the language and reused for that language. Install the corresponding alignment checkpoints before offline runs. If alignment is unavailable, the inherited segment-timing fallback emits a warning; word-based backchannel refinement will have less evidence. Legacy serialized upstream checkpoints may require a version-specific upstream loader; this release does not disable `torch.load` protections globally.
 
-The HQ flow is speaker extraction → acoustic captions → semantic binding. Ensure `memory.paths.hq.speaker_json_root` points to `speaker.data.output_root/hq`. For EasyCom, `memory.run_memory` builds per-clip stage-one JSON from provided participant transcripts; it does not automatically consume the separate session-level ASR/caption outputs. Resolving that bridge is part of full reproduction integration.
+Both datasets use speaker extraction → acoustic captions → semantic binding. HQ evidence is written to `speaker.data.output_root/hq`. EasyCom ASR runs on the concatenated session, consolidates voice fragments, and exports per-video evidence to `speaker.data.output_root/easycom_clips` using the recorded audio offsets and word timestamps. The caption script enriches those same per-video files. Point `memory.paths.easycom.speaker_json_root` at that directory. Ground-truth transcriptions are used only by the optional `--check` diagnostic or the standalone annotation utility.
+
+```bash
+python -m speaker.pipeline --source easycom --config speaker/config.local.yaml
+python -m speaker.qwen2_audio_caption --source easycom --config speaker/config.local.yaml
+python -m memory.run_memory --source easycom --cfg memory/pipeline.local.yaml
+```
+
+Voice-fragment consolidation uses `speaker_merge.cosine_threshold` (default `0.90`). Reference utterances use `speaker_merge.min_utterance_duration` (default `0.5` seconds). Short speakers are retained. Merging requires pairwise voice agreement across each group and no simultaneous speech between its members. The original IDs are preserved in `speaker_aliases` and diarization records.
 
 `memory.run_memory --cpu` runs face and voice evidence on CPU and still calls the configured VLM API. `qwen_fuse_bind.py` is a compatibility entry point for the same canonical binder, not a second Qwen VLM implementation.
 
@@ -42,7 +50,7 @@ infer.worker.load_hva(namespace) -> (hargs, sampler, wav2vec, feature_extractor,
 infer.worker.mux_frames(rgb_frames, audio_path, output_path, fps)
 ```
 
-The sampler must accept `evolve_prep` and `latent_callback`. Its callback receives `(latent, step, total, timestep, pipeline, context)` with `base_velocity`, `dt`, and the conditions used by `_forward_pred`. The pipeline must provide `predict_x0_from_flow` and `decode_preview_x0`. `evolve_context` supplies per-speaker audio prompts and face masks. Full and speaker-muted predictions keep all other backbone conditions fixed.
+The sampler must accept `evolve_prep` and `latent_callback`. Its callback receives `(latent, step, total, timestep, pipeline, context)` with `base_velocity`, `dt`, and the conditions used by `_forward_pred`. The pipeline must provide `predict_x0_from_flow` and `decode_preview_x0`. `evolve_context` provides `full_audio_prompts`, a `speaker_muted_audio_prompts` sequence, and `conditioning_face_mask`. The full tensor must be the actual condition used by the base sampler; each muted tensor is produced by muting exactly one speaker and preserves the full tensor shape. The conditioning mask and all non-audio conditions are unchanged. This uses the actual complete condition rather than summing separately encoded speaker embeddings, which need not be equivalent for a nonlinear audio encoder.
 
 Refinement requires `predict_from_state`, a `resume_state` argument, or `initial_latent` plus `start_step`. Restore the saved scheduler/conditioning/RNG state needed by your sampler in addition to the released latent record. An unsupported resume path raises an error; fresh sampling must not be substituted.
 

@@ -12,9 +12,9 @@ Paper-to-code mapping and implementation details for the accepted camera-ready m
 | Composite reward, Eq. (5) | `score_preview_x0` and `final_reward` |
 | Speaker-muted directions, Eq. (6) | Each editor's `_audio_deltas` |
 | Mouth competition and temporal gates, Eq. (7) | `_competitive_edit` and `_temporal_gate` |
-| Branch selection, Eq. (8) | Editor `__call__` and `accept_candidate` |
+| Branch selection, Eq. (8) | Shared `run_evolve/selection.py` and editor `__call__` |
 | Multi-seed search and refinement | Both coordinators and the shared task queue |
-| Generated BindAcc, Eq. (9) | External evaluator, not bundled |
+| Generated BindAcc, Eq. (9) | Full-clip evaluator contract in the integration guide |
 
 ## Corrections
 
@@ -28,6 +28,15 @@ Paper-to-code mapping and implementation details for the accepted camera-ready m
 - **Inputs:** manifest-relative paths, package imports, respect for `CUDA_VISIBLE_DEVICES`, and inclusion of exact minimum-length clips. Missing activity gates do not activate Hunyuan edits.
 - **Captions:** Qwen2-Audio receives waveform arrays at its sampling rate; EasyCom session captioning uses all clips; numeric/string speaker IDs compare consistently.
 - **Release privacy:** environment-only credentials, placeholder paths, ignored local configs/checkpoints/outputs, and a release scanner that never prints matched credentials.
+
+## Paper-aligned data flow and search
+
+- `speaker/consolidation.py` combines non-overlapping fragments with consistent voice evidence before semantic binding, retaining original ID provenance.
+- `speaker/evidence.py` localizes session ASR, diarization, and aligned words to each EasyCom video. Acoustic captions and memory read the same per-video evidence.
+- `run_evolve/selection.py` accepts improvements in the unified preview reward under visual/velocity limits and selects its argmax. No separate term must improve monotonically, and velocity is not subtracted a second time for ranking.
+- `run_evolve/directions.py` projects each speaker direction away from the span of the others. Correlated three-speaker directions use a joint projection; discarded correlated components are not added back.
+- Window ownership and frame-level gates exclude ambiguous overlap, including near-tied visible/offscreen speech. Old MultiTalk preparation caches are invalidated by a version change.
+- Hunyuan ablations use actual full and speaker-muted audio conditions with the same conditioning mask.
 
 ## Preserved settings
 

@@ -1,3 +1,4 @@
+from .selection import accept_preview
 from .audio import read_wav as _read_wav, wav_env
 from .assignment import matching_identifiability_reward
 import os, subprocess
@@ -185,62 +186,9 @@ def _plan_sets(speaker_plan, na):
 
 
 def build_schedule(audio_paths, windows, speaker_plan=None):
-    stats = [audio_activity_windows(a, windows) for a in audio_paths]
-    na, nw = len(stats), len(windows)
-    visible, offscreen = _plan_sets(speaker_plan, na)
-    owned = [[False] * nw for _ in range(na)]
-    ownership = []
-    for wi in range(nw):
-        vals = (
-            np.array([stats[a]["dbfs"][wi] for a in range(na)], np.float32)
-            if na
-            else np.zeros(0, np.float32)
-        )
-        if vals.size == 0 or float(vals.max()) < SILENT_DB:
-            ownership.append(
-                {
-                    "window_idx": wi,
-                    "type": "silent",
-                    "owner_idx": None,
-                    "dbfs": [float(x) for x in vals],
-                }
-            )
-            continue
-        order = np.argsort(-vals)
-        top = int(order[0])
-        sec_db = float(vals[order[1]]) if na > 1 else -160.0
-        gap = float(vals[top] - sec_db)
-        if top in offscreen or top not in visible:
-            ownership.append(
-                {
-                    "window_idx": wi,
-                    "type": "offscreen",
-                    "owner_idx": None,
-                    "dbfs": [float(x) for x in vals],
-                }
-            )
-        elif na == 1 or gap >= OWN_DOM_DB:
-            owned[top][wi] = True
-            ownership.append(
-                {
-                    "window_idx": wi,
-                    "type": "own",
-                    "owner_idx": top,
-                    "dbfs": [float(x) for x in vals],
-                }
-            )
-        else:
-            ownership.append(
-                {
-                    "window_idx": wi,
-                    "type": "overlap",
-                    "owner_idx": None,
-                    "dbfs": [float(x) for x in vals],
-                }
-            )
-    for a in range(na):
-        stats[a]["active"] = [bool(x) for x in owned[a]]
-    return {"audio_activity": stats, "ownership": ownership, "windows": windows}
+    from .reward import build_schedule as shared_schedule
+
+    return shared_schedule(audio_paths, windows, speaker_plan)
 
 
 def active_weights_from_schedule(schedule):
@@ -781,85 +729,18 @@ def process_reward(video, faces, audios, speaker_plan, step_frac, history, sens=
 
 
 def accept_candidate(candidate, base, step_frac):
-    ok, reason = relative_accept_candidate(candidate, base, step_frac)
-    if not ok:
-        return ok, reason
-    rel_norm = float(candidate.get("velocity_rel_norm", 0.0))
-    nonmouth = float(candidate.get("velocity_nonmouth_ratio", 0.0))
-    cos = float(candidate.get("velocity_cos", 1.0))
-    max_rel = 0.020 if step_frac < 0.55 else 0.012
-    if rel_norm > max_rel:
-        return False, "velocity_rel_norm"
-    if cos < 0.995:
-        return False, "velocity_cos"
-    if nonmouth > 0.35:
-        return False, "nonmouth_velocity"
-    candidate["relative_score"] = float(
-        candidate.get("relative_score", 0.0)
-        - 2.0 * rel_norm
-        - 0.5 * max(0.0, 0.995 - cos)
-        - 0.5 * max(0.0, nonmouth - 0.20)
-    )
-    return (candidate["relative_score"] > 0.0), (
-        None if candidate["relative_score"] > 0.0 else "velocity_penalty"
+    return accept_preview(
+        candidate,
+        base,
+        step_frac,
+        noise_ratio=VISUAL_NOISE_RATIO,
+        noise_eps=VISUAL_NOISE_EPS,
+        shift_max=VISUAL_SHIFT_MAX,
     )
 
 
 def relative_accept_candidate(candidate, base, step_frac):
-    owner_gain = candidate.get("binding_positive", 0.0) - base.get(
-        "binding_positive", 0.0
-    )
-    margin_gain = candidate.get("binding_margin", -1e9) - base.get(
-        "binding_margin", -1e9
-    )
-    nonowner_gain = base.get("nonowner_sync_max", 0.0) - candidate.get(
-        "nonowner_sync_max", 0.0
-    )
-    wrong_gain = base.get("wrong_audio_sync_max", 0.0) - candidate.get(
-        "wrong_audio_sync_max", 0.0
-    )
-    leak_gain = base.get("silence_leak_mean", 0.0) - candidate.get(
-        "silence_leak_mean", 0.0
-    )
-    binding_rel = (
-        owner_gain + 2.0 * margin_gain + nonowner_gain + wrong_gain + 0.5 * leak_gain
-    )
-    reward_gain = float(candidate.get("score", -1e9) - base.get("score", -1e9))
-    candidate["binding_relative_score"] = float(binding_rel)
-    candidate["relative_score"] = reward_gain
-    candidate["relative_terms"] = {
-        "owner_gain": float(owner_gain),
-        "margin_gain": float(margin_gain),
-        "nonowner_gain": float(nonowner_gain),
-        "wrong_gain": float(wrong_gain),
-        "leak_gain": float(leak_gain),
-        "reward_gain": reward_gain,
-    }
-    all_null = bool(
-        candidate.get("all_null_plan", False) and base.get("all_null_plan", False)
-    )
-    if not all_null and binding_rel <= 0.0:
-        return False, "relative_binding_score"
-    if reward_gain <= 0.0:
-        return False, "reward"
-    if candidate.get("binding_worst_margin", -1e9) + 0.02 < base.get(
-        "binding_worst_margin", -1e9
-    ):
-        return False, "worst_margin"
-    if (
-        candidate.get("visual_noise", 0.0)
-        > base.get("visual_noise", 0.0) * VISUAL_NOISE_RATIO + VISUAL_NOISE_EPS
-    ):
-        return False, "noise"
-    if candidate.get("visual_shift", 0.0) > VISUAL_SHIFT_MAX:
-        return False, "shift"
-    if (
-        step_frac > 0.65
-        and candidate.get("temporal_jitter", 0.0)
-        > base.get("temporal_jitter", 0.0) + 0.01
-    ):
-        return False, "late_jitter"
-    return True, None
+    return accept_candidate(candidate, base, step_frac)
 
 
 def save_mp4(video, path, wav, fps=25):

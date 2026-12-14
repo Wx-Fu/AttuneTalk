@@ -30,3 +30,8 @@ caption:
   max_new_tokens: 128
   temperature: 0.0
   prompt: "Describe the speaker's voice, speaking style, gender cue if clear, age cue if clear, accent cue if clear, and background acoustic context. Do not infer private identity."
+
+# Conservative voice-fragment consolidation; this is a preprocessing threshold.
+speaker_merge:
+  cosine_threshold: 0.90
+  min_utterance_duration: 0.5

@@ -162,7 +162,13 @@ def find_video_for_json(cfg: dict, source: str, item: dict, json_path: Path):
                     return p
         raise FileNotFoundError(f"Cannot resolve source video for {json_path.name}")
 
-    # EasyCom outputs are session-level JSON files whose name matches a session.
+    if "__" in item["name"]:
+        session, clip = item["name"].split("__", 1)
+        video = Path(cfg["data"]["easycom_video_root"]) / session / f"{clip}.mp4"
+        if not video.is_file():
+            raise FileNotFoundError(f"No source video for {item['name']}")
+        return video
+    # Legacy session-level inputs keep the concatenated session timeline.
     session_dir = Path(cfg["data"]["easycom_video_root"]) / item["name"]
     clips = sorted(session_dir.glob("*.mp4"))
     if not clips:
@@ -201,7 +207,8 @@ def main():
     input_dir = (
         Path(args.input_dir)
         if args.input_dir
-        else Path(cfg["data"]["output_root"]) / args.source
+        else Path(cfg["data"]["output_root"])
+        / ("easycom_clips" if args.source == "easycom" else "hq")
     )
     files = sorted(input_dir.glob("*.json"))
     if args.limit:

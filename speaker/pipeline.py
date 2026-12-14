@@ -541,17 +541,8 @@ def run_pipeline(wav_path: str, models: dict, cfg: dict, device: str) -> tuple:
         key=lambda x: x["start"],
     )
 
-    # Drop speakers whose total duration is too small (likely spurious clusters).
-    min_spk_dur = float(cfg.get("diarizen", {}).get("min_speaker_duration", 1.0))
-    spk_durations = {}
-    for d in diar_segs:
-        spk_durations[d["speaker"]] = spk_durations.get(d["speaker"], 0.0) + (
-            d["end"] - d["start"]
-        )
-    keep = {s for s, dur in spk_durations.items() if dur >= min_spk_dur}
-    if keep and len(keep) < len(spk_durations):
-        diar_segs = [d for d in diar_segs if d["speaker"] in keep]
-
+    # Preserve short/backchannel speakers. Voice evidence, rather than a blanket
+    # duration cutoff, determines whether fragmented IDs are consolidated.
     audio = whisperx.load_audio(wav_path)
     # Use faster_whisper directly with NO VAD to keep short utterances. Whisper's own 30s
     # chunking handles long audio. Then re-align with whisperx.align for word timing.
@@ -612,6 +603,24 @@ def run_pipeline(wav_path: str, models: dict, cfg: dict, device: str) -> tuple:
     sr = cfg["audio"]["sample_rate"]
     embedder = models["diar"]._embedding
 
+    if __package__:
+        from .consolidation import consolidate_speaker_ids
+    else:
+        from consolidation import consolidate_speaker_ids
+    merge_cfg = cfg.get("speaker_merge", {})
+    refs = _build_speaker_refs(
+        diar_segs,
+        audio,
+        sr,
+        embedder,
+        device,
+        min_dur=float(merge_cfg.get("min_utterance_duration", 0.5)),
+    )
+    diar_segs, aliases = consolidate_speaker_ids(
+        diar_segs, refs, cosine_threshold=float(merge_cfg.get("cosine_threshold", 0.90))
+    )
+
+    models["speaker_aliases"] = aliases
     diar_segs, refine_log = refine_backchannels(
         diar_segs, aligned, audio, sr, embedder, device, cfg
     )
@@ -778,13 +787,21 @@ def run_pipeline(wav_path: str, models: dict, cfg: dict, device: str) -> tuple:
             }
         )
 
+    for result, segment in zip(
+        results, [s for s in aligned["segments"] if s.get("text", "").strip()]
+    ):
+        result["words"] = [
+            dict(word)
+            for word in segment.get("words", [])
+            if "start" in word and "end" in word
+        ]
     return diar_segs, results
 
 
 # Output
 
 
-def save(results: list, diar: list, out_dir: Path, name: str):
+def save(results: list, diar: list, out_dir: Path, name: str, *, context=None):
     out_dir.mkdir(parents=True, exist_ok=True)
     payload = {
         "name": name,
@@ -792,6 +809,12 @@ def save(results: list, diar: list, out_dir: Path, name: str):
         "diar": diar,
         "segments": results,
     }
+    if context and context.get("wav"):
+        payload["duration"] = float(sf.info(context["wav"]).duration)
+    if context and context.get("type") == "easycom":
+        payload["clip_offsets"] = context["offsets"]
+        payload["session_duration"] = payload["duration"]
+    payload["speaker_aliases"] = (context or {}).get("speaker_aliases", {})
     with open(out_dir / f"{name}.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
@@ -1158,7 +1181,13 @@ def gpu_worker(
             print(f"[{device}] {name}")
             diar, results = run_pipeline(wav, models, cfg, device)
             print(f"[{device}]   diar:{len(diar)} asr:{len(results)}")
-            save(results, diar, out_dir, name)
+            save(
+                results,
+                diar,
+                out_dir,
+                name,
+                context={**item, "speaker_aliases": models.get("speaker_aliases", {})},
+            )
 
             if do_check and item["type"] == "easycom":
                 gt = load_easycom_gt(item["trans_dir"], item["offsets"])
@@ -1312,12 +1341,18 @@ def main():
 
     if not jobs:
         print("Nothing to do.")
-        return
-
-    if args.workers > 1:
+    elif args.workers > 1:
         run_multiprocess(jobs, cfg, args.workers, args.prefetch, args.check)
     else:
         run_single(jobs, cfg, args.device, args.prefetch, args.check)
+    if args.source == "easycom":
+        if __package__:
+            from .evidence import export_easycom_clips
+        else:
+            from evidence import export_easycom_clips
+        out_root = Path(cfg["data"]["output_root"])
+        names = export_easycom_clips(out_root / "easycom", out_root / "easycom_clips")
+        print(f"Exported {len(names)} per-video ASR evidence files")
 
 
 if __name__ == "__main__":

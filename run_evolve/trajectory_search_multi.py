@@ -1,3 +1,6 @@
+from .gating import schedule_frame_gates, latent_gate
+from .selection import select_preview_branch
+from .directions import decorrelate_speaker_directions
 from .task_queue import (
     atomic_json,
     qread,
@@ -100,7 +103,7 @@ def prep_clip(clip, args, fe, ae, device):
         fcntl.flock(lock, fcntl.LOCK_EX)
         if meta_p.exists():
             old = json.loads(meta_p.read_text())
-            if old.get("prep_version") == 2 and "speaker_plan" in old:
+            if old.get("prep_version") == 3 and "speaker_plan" in old:
                 return old
 
         speakers = [dict(x) for x in clip["speakers"]]
@@ -159,25 +162,16 @@ def prep_clip(clip, args, fe, ae, device):
         frame_cap = min(args.max_frames, int(e1.shape[0]) - 3)
         windows = make_windows(frame_cap)
         schedule = build_schedule(audios, windows, speaker_plan)
-        active_frames = [[False] * int(e1.shape[0]) for _ in audios]
-        for ow in schedule.get("ownership", []):
-            if ow.get("type") != "own" or ow.get("owner_idx") is None:
-                continue
-            j = int(ow["owner_idx"])
-            if j >= len(active_frames):
-                continue
-            w = windows[int(ow["window_idx"])]
-            for t in range(
-                max(0, int(w["start_frame"])),
-                min(len(active_frames[j]), int(w["end_frame"])),
-            ):
-                active_frames[j][t] = True
+        active_frames, _, allowed_frames = schedule_frame_gates(
+            schedule, frame_cap, len(audios)
+        )
         inp["audio_active_frames"] = active_frames
+        inp["proposal_allowed_frames"] = allowed_frames
         inp["same_shape_null_audio"] = True
 
         bucket, hw = multitalk_target_hw([W, H], args.size)
         meta = {
-            "prep_version": 2,
+            "prep_version": 3,
             "input": inp,
             "vocal": str(adir / "sum.wav"),
             "emb_frames": int(e1.shape[0]),
@@ -228,14 +222,9 @@ class TrajectoryRewardEditor:
 
     def _temporal_gate(self, audio_idx, T, device, dtype):
         gates = self.prep.get("input", {}).get("audio_active_frames") or []
-        if audio_idx >= len(gates) or not gates[audio_idx]:
-            return torch.zeros((1, T, 1, 1), device=device, dtype=dtype)
-        src = gates[audio_idx]
-        vals = []
-        for ti in range(T):
-            s, e = int(ti * 4), int(min(len(src), ti * 4 + 4))
-            vals.append(float(sum(src[s:e])) / max(1, e - s) if s < len(src) else 0.0)
-        return torch.tensor(vals, device=device, dtype=dtype)[None, :, None, None]
+        return latent_gate(
+            gates[audio_idx] if audio_idx < len(gates) else [], T, device, dtype
+        )
 
     def _audio_to_person(self):
         m = {}
@@ -265,27 +254,8 @@ class TrajectoryRewardEditor:
         return out
 
     def _specific_deltas(self, deltas):
-        keys = sorted(deltas)
-        if len(keys) <= 1:
-            self.last_specific_ratios = {int(k): 1.0 for k in keys}
-            return deltas
-        flats = {k: deltas[k].float().flatten() for k in keys}
-        out, ratios = {}, {}
-        for k in keys:
-            r = flats[k].clone()
-            for q in keys:
-                if q == k:
-                    continue
-                u = flats[q]
-                r = r - (torch.dot(r, u) / torch.dot(u, u).clamp_min(1e-6)) * u
-            rr = r.view_as(deltas[k]).to(deltas[k].dtype)
-            ratio = float(rr.norm() / deltas[k].norm().clamp_min(1e-6))
-            if ratio < 0.15:
-                rr = 0.5 * rr + 0.5 * deltas[k]
-            out[k] = rr.detach()
-            ratios[int(k)] = ratio
-        self.last_specific_ratios = ratios
-        return out
+        result, self.last_specific_ratios = decorrelate_speaker_directions(deltas)
+        return result
 
     def _smooth_bump(self, T, center, width, device, dtype):
         x = torch.linspace(0, 1, T, device=device, dtype=dtype)
@@ -322,7 +292,13 @@ class TrajectoryRewardEditor:
                 # _candidate_velocity negates edit_flow, so a positive
                 # leave-one-out contribution here suppresses offscreen audio
                 # from every visible mouth.
-                edit = edit + d * roi * dg
+                gate = latent_gate(
+                    self.prep.get("input", {}).get("proposal_allowed_frames", []),
+                    latent.shape[1],
+                    latent.device,
+                    latent.dtype,
+                )
+                edit = edit + d * roi * dg * gate
                 continue
             if i >= masks.shape[0]:
                 continue
@@ -481,9 +457,7 @@ class TrajectoryRewardEditor:
                     )
                 )
 
-        accepted = [x for x in scored if x[3].get("accept")]
-        accepted.sort(key=lambda x: x[3].get("relative_score", x[0]), reverse=True)
-        _, name, best, reward = accepted[0]
+        _, name, best, reward = select_preview_branch(scored)
         self.history.append(reward)
         self.choices.append(
             {

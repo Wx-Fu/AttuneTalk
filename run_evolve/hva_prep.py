@@ -1,3 +1,4 @@
+from .gating import schedule_frame_gates
 from .task_queue import atomic_json
 import csv, wave, contextlib, fcntl
 from pathlib import Path
@@ -144,25 +145,9 @@ def _prep_clip_hva(clip, args, sampler, feature_extractor):
     )
     windows = make_windows(frame_cap)
     schedule = build_schedule(audios, windows, speaker_plan)
-    active_frames = [[False] * max(1, frame_cap) for _ in audios]
-    routed_idx = [-1] * max(1, frame_cap)
-    win_votes = [[] for _ in range(max(1, frame_cap))]
-    for ow in schedule.get("ownership", []):
-        if ow.get("type") != "own" or ow.get("owner_idx") is None:
-            continue
-        j = int(ow["owner_idx"])
-        if j >= len(active_frames):
-            continue
-        w = windows[int(ow["window_idx"])]
-        for t in range(
-            max(0, int(w["start_frame"])),
-            min(len(active_frames[j]), int(w["end_frame"])),
-        ):
-            active_frames[j][t] = True
-            win_votes[t].append(j)
-    for t, votes in enumerate(win_votes):
-        if votes:
-            routed_idx[t] = max(set(votes), key=votes.count)
+    active_frames, routed_idx, allowed_frames = schedule_frame_gates(
+        schedule, frame_cap, len(audios)
+    )
     try:
         debug_masks(clip["first_frame"], faces_src, cdir / "debug_faces_src.png")
         debug_masks(clip["first_frame"], faces_video, cdir / "debug_faces_video.png")
@@ -183,6 +168,7 @@ def _prep_clip_hva(clip, args, sampler, feature_extractor):
         "target_hw": list(target_hw),
         "speaker_plan": speaker_plan,
         "audio_active_frames": active_frames,
+        "proposal_allowed_frames": allowed_frames,
         "routed_face_owner": routed_idx,
         "audio_gate_schedule": schedule,
         "csv": str(csvp),

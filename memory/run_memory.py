@@ -163,10 +163,11 @@ def prefetch_one(name: str, src: dict, cfg: dict, work_dir: Path):
     # usable length for downstream generation (>=81 frames / 25fps ~= 3.3s).
     diar = payload.get("diar", [])
     min_video_dur = cfg.get("run", {}).get("min_video_dur", 3.3)
-    if diar:
-        span = max(float(d["end"]) for d in diar) - min(float(d["start"]) for d in diar)
-        if span < min_video_dur:
-            return "short"
+    duration = payload.get("duration")
+    if duration is not None and float(duration) < min_video_dur:
+        return "short"
+    if duration is None and diar and max(float(d["end"]) for d in diar) < min_video_dur:
+        return "short"
 
     video = find_video(
         name, Path(src["video_root"]), src.get("video_search_recursive", False)
@@ -946,70 +947,6 @@ def worker(
 
 
 # ============================================================
-# EasyCom stage-1 builder
-# ============================================================
-
-
-def build_easycom_stage1(easycom_root: Path, out_root: Path) -> List[str]:
-    trans_root = easycom_root / "Speech_Transcriptions"
-    fps = 20.0
-    out_root.mkdir(parents=True, exist_ok=True)
-    names = []
-    for sess_dir in sorted(trans_root.iterdir()):
-        if not sess_dir.is_dir():
-            continue
-        for tf in sorted(sess_dir.glob("*.json")):
-            name = f"{sess_dir.name}__{tf.stem}"
-            out_json = out_root / f"{name}.json"
-            if out_json.exists():
-                names.append(name)
-                continue
-            items = json.loads(tf.read_text(encoding="utf-8", errors="ignore"))
-            if not isinstance(items, list):
-                continue
-            diar, segments, spk_set = [], [], set()
-            for it in items:
-                pid = str(it.get("Participant_ID", ""))
-                sf, ef = int(it.get("Start_Frame", 0)), int(it.get("End_Frame", 0))
-                txt = (it.get("Transcription") or "").strip()
-                if not pid or ef <= sf:
-                    continue
-                s, e = round(sf / fps, 3), round(ef / fps, 3)
-                diar.append({"start": s, "end": e, "speaker": pid})
-                segments.append(
-                    {
-                        "speaker": pid,
-                        "speaker_confidence": "high",
-                        "start": s,
-                        "end": e,
-                        "text": txt,
-                    }
-                )
-                spk_set.add(pid)
-            if not spk_set:
-                continue
-            diar.sort(key=lambda d: d["start"])
-            segments.sort(key=lambda d: d["start"])
-            out_json.write_text(
-                json.dumps(
-                    {
-                        "name": name,
-                        "speakers": sorted(
-                            spk_set,
-                            key=lambda x: (0, int(x)) if x.isdigit() else (1, x),
-                        ),
-                        "diar": diar,
-                        "segments": segments,
-                    },
-                    ensure_ascii=False,
-                    indent=2,
-                )
-            )
-            names.append(name)
-    return names
-
-
-# ============================================================
 # Main
 # ============================================================
 
@@ -1044,13 +981,8 @@ def main():
     work_dir = out_root / "_work"
     work_dir.mkdir(exist_ok=True)
 
-    # EasyCom: build stage-1 from GT
-    if args.source == "easycom":
-        # Derive EasyCom root from video_root (strip /Video_Compressed)
-        easycom_root = Path(src["video_root"]).parent
-        stage1_root = Path(src["speaker_json_root"])
-        print("[stage0] Building EasyCom stage-1 JSONs...")
-        build_easycom_stage1(easycom_root, stage1_root)
+    if not Path(src["speaker_json_root"]).is_dir():
+        ap.error("speaker_json_root must point to speaker-stage ASR evidence")
 
     # Collect names
     json_root = Path(src["speaker_json_root"])

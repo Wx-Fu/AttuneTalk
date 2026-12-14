@@ -9,7 +9,7 @@ paths:
     video_search_recursive: true
     output_root:       /path/to/memory/output/hq
   easycom:
-    speaker_json_root: /path/to/memory/output/easycom_stage1
+    speaker_json_root: /path/to/speaker/output/easycom_clips
     video_root:        /path/to/EasyCom/Main/Video_Compressed
     video_search_recursive: true
     output_root:       /path/to/memory/output/easycom
