@@ -1,0 +1,161 @@
+{
+  "methods": [
+    {
+      "id": "attunetalk_hunyuan",
+      "name": "AttuneTalk · HunyuanVideo-Avatar",
+      "ours": true
+    },
+    {
+      "id": "attunetalk_multi",
+      "name": "AttuneTalk · MultiTalk",
+      "ours": true
+    },
+    {
+      "id": "hunyuanvideo",
+      "name": "HunyuanVideo-Avatar",
+      "ours": false
+    },
+    {
+      "id": "multitalk",
+      "name": "MultiTalk",
+      "ours": false
+    },
+    {
+      "id": "playmate2",
+      "name": "PlayMate2",
+      "ours": false
+    },
+    {
+      "id": "infinitetalk",
+      "name": "InfiniteTalk",
+      "ours": false
+    },
+    {
+      "id": "interacthuman",
+      "name": "InteractHuman",
+      "ours": false
+    }
+  ],
+  "samples": [
+    {
+      "id": "sample-01",
+      "label": "Conversation 01",
+      "poster": "media/6cf49558640ba896c942a73851b2b012/poster.jpg",
+      "videos": {
+        "gt": "media/6cf49558640ba896c942a73851b2b012/gt.mp4",
+        "attunetalk_hunyuan": "media/6cf49558640ba896c942a73851b2b012/attunetalk_hunyuan.mp4",
+        "attunetalk_multi": "media/6cf49558640ba896c942a73851b2b012/attunetalk_multi.mp4",
+        "hunyuanvideo": "media/6cf49558640ba896c942a73851b2b012/hunyuanvideo.mp4",
+        "multitalk": "media/6cf49558640ba896c942a73851b2b012/multitalk.mp4",
+        "playmate2": "media/6cf49558640ba896c942a73851b2b012/playmate2.mp4",
+        "infinitetalk": "media/6cf49558640ba896c942a73851b2b012/infinitetalk.mp4",
+        "interacthuman": "media/6cf49558640ba896c942a73851b2b012/interacthuman.mp4"
+      }
+    },
+    {
+      "id": "sample-02",
+      "label": "Conversation 02",
+      "poster": "media/4ffb504b054e340f8c817a628be10025/poster.jpg",
+      "videos": {
+        "gt": "media/4ffb504b054e340f8c817a628be10025/gt.mp4",
+        "attunetalk_hunyuan": "media/4ffb504b054e340f8c817a628be10025/attunetalk_hunyuan.mp4",
+        "attunetalk_multi": "media/4ffb504b054e340f8c817a628be10025/attunetalk_multi.mp4",
+        "hunyuanvideo": "media/4ffb504b054e340f8c817a628be10025/hunyuanvideo.mp4",
+        "multitalk": "media/4ffb504b054e340f8c817a628be10025/multitalk.mp4",
+        "playmate2": "media/4ffb504b054e340f8c817a628be10025/playmate2.mp4",
+        "infinitetalk": "media/4ffb504b054e340f8c817a628be10025/infinitetalk.mp4",
+        "interacthuman": "media/4ffb504b054e340f8c817a628be10025/interacthuman.mp4"
+      }
+    },
+    {
+      "id": "sample-03",
+      "label": "Conversation 03",
+      "poster": "media/75bb19cc9970f8bcd2f612b93fab42f9/poster.jpg",
+      "videos": {
+        "gt": "media/75bb19cc9970f8bcd2f612b93fab42f9/gt.mp4",
+        "attunetalk_hunyuan": "media/75bb19cc9970f8bcd2f612b93fab42f9/attunetalk_hunyuan.mp4",
+        "attunetalk_multi": "media/75bb19cc9970f8bcd2f612b93fab42f9/attunetalk_multi.mp4",
+        "hunyuanvideo": "media/75bb19cc9970f8bcd2f612b93fab42f9/hunyuanvideo.mp4",
+        "multitalk": "media/75bb19cc9970f8bcd2f612b93fab42f9/multitalk.mp4",
+        "playmate2": "media/75bb19cc9970f8bcd2f612b93fab42f9/playmate2.mp4",
+        "infinitetalk": "media/75bb19cc9970f8bcd2f612b93fab42f9/infinitetalk.mp4",
+        "interacthuman": "media/75bb19cc9970f8bcd2f612b93fab42f9/interacthuman.mp4"
+      }
+    },
+    {
+      "id": "sample-04",
+      "label": "Conversation 04",
+      "poster": "media/259404f8b9807c0198a0743696fa834a/poster.jpg",
+      "videos": {
+        "gt": "media/259404f8b9807c0198a0743696fa834a/gt.mp4",
+        "attunetalk_hunyuan": "media/259404f8b9807c0198a0743696fa834a/attunetalk_hunyuan.mp4",
+        "attunetalk_multi": "media/259404f8b9807c0198a0743696fa834a/attunetalk_multi.mp4",
+        "hunyuanvideo": "media/259404f8b9807c0198a0743696fa834a/hunyuanvideo.mp4",
+        "multitalk": "media/259404f8b9807c0198a0743696fa834a/multitalk.mp4",
+        "playmate2": "media/259404f8b9807c0198a0743696fa834a/playmate2.mp4",
+        "infinitetalk": "media/259404f8b9807c0198a0743696fa834a/infinitetalk.mp4",
+        "interacthuman": "media/259404f8b9807c0198a0743696fa834a/interacthuman.mp4"
+      }
+    },
+    {
+      "id": "sample-05",
+      "label": "Conversation 05",
+      "poster": "media/3799006d3344fa558cd4a327c0134089/poster.jpg",
+      "videos": {
+        "gt": "media/3799006d3344fa558cd4a327c0134089/gt.mp4",
+        "attunetalk_hunyuan": "media/3799006d3344fa558cd4a327c0134089/attunetalk_hunyuan.mp4",
+        "attunetalk_multi": "media/3799006d3344fa558cd4a327c0134089/attunetalk_multi.mp4",
+        "hunyuanvideo": "media/3799006d3344fa558cd4a327c0134089/hunyuanvideo.mp4",
+        "multitalk": "media/3799006d3344fa558cd4a327c0134089/multitalk.mp4",
+        "playmate2": "media/3799006d3344fa558cd4a327c0134089/playmate2.mp4",
+        "infinitetalk": "media/3799006d3344fa558cd4a327c0134089/infinitetalk.mp4",
+        "interacthuman": "media/3799006d3344fa558cd4a327c0134089/interacthuman.mp4"
+      }
+    },
+    {
+      "id": "sample-06",
+      "label": "Conversation 06",
+      "poster": "media/bf68ea66658f13189d2a588b7e670e58/poster.jpg",
+      "videos": {
+        "gt": "media/bf68ea66658f13189d2a588b7e670e58/gt.mp4",
+        "attunetalk_hunyuan": "media/bf68ea66658f13189d2a588b7e670e58/attunetalk_hunyuan.mp4",
+        "attunetalk_multi": "media/bf68ea66658f13189d2a588b7e670e58/attunetalk_multi.mp4",
+        "hunyuanvideo": "media/bf68ea66658f13189d2a588b7e670e58/hunyuanvideo.mp4",
+        "multitalk": "media/bf68ea66658f13189d2a588b7e670e58/multitalk.mp4",
+        "playmate2": "media/bf68ea66658f13189d2a588b7e670e58/playmate2.mp4",
+        "infinitetalk": "media/bf68ea66658f13189d2a588b7e670e58/infinitetalk.mp4",
+        "interacthuman": "media/bf68ea66658f13189d2a588b7e670e58/interacthuman.mp4"
+      }
+    },
+    {
+      "id": "sample-07",
+      "label": "Conversation 07",
+      "poster": "media/288b449eafd0b6d07f59c6837bc51740/poster.jpg",
+      "videos": {
+        "gt": "media/288b449eafd0b6d07f59c6837bc51740/gt.mp4",
+        "attunetalk_hunyuan": "media/288b449eafd0b6d07f59c6837bc51740/attunetalk_hunyuan.mp4",
+        "attunetalk_multi": "media/288b449eafd0b6d07f59c6837bc51740/attunetalk_multi.mp4",
+        "hunyuanvideo": "media/288b449eafd0b6d07f59c6837bc51740/hunyuanvideo.mp4",
+        "multitalk": "media/288b449eafd0b6d07f59c6837bc51740/multitalk.mp4",
+        "playmate2": "media/288b449eafd0b6d07f59c6837bc51740/playmate2.mp4",
+        "infinitetalk": "media/288b449eafd0b6d07f59c6837bc51740/infinitetalk.mp4",
+        "interacthuman": "media/288b449eafd0b6d07f59c6837bc51740/interacthuman.mp4"
+      }
+    },
+    {
+      "id": "sample-08",
+      "label": "Conversation 08",
+      "poster": "media/a963de332199bb00a0faaa310c65b4f3/poster.jpg",
+      "videos": {
+        "gt": "media/a963de332199bb00a0faaa310c65b4f3/gt.mp4",
+        "attunetalk_hunyuan": "media/a963de332199bb00a0faaa310c65b4f3/attunetalk_hunyuan.mp4",
+        "attunetalk_multi": "media/a963de332199bb00a0faaa310c65b4f3/attunetalk_multi.mp4",
+        "hunyuanvideo": "media/a963de332199bb00a0faaa310c65b4f3/hunyuanvideo.mp4",
+        "multitalk": "media/a963de332199bb00a0faaa310c65b4f3/multitalk.mp4",
+        "playmate2": "media/a963de332199bb00a0faaa310c65b4f3/playmate2.mp4",
+        "infinitetalk": "media/a963de332199bb00a0faaa310c65b4f3/infinitetalk.mp4",
+        "interacthuman": "media/a963de332199bb00a0faaa310c65b4f3/interacthuman.mp4"
+      }
+    }
+  ]
+}

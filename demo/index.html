@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AttuneTalk qualitative comparisons: semantic speaker–face binding and reward-based trajectory optimization for multi-person talking video generation.">
+  <meta name="theme-color" content="#7456b6">
+  <title>AttuneTalk — Video Comparisons</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237456b6'/%3E%3Cpath d='m13 8 11 8-11 8Z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="gallery.js"></script>
+</head>
+<body>
+  <a class="skip" href="#comparisons">Skip to video comparisons</a>
+  <header class="topbar">
+    <a class="wordmark" href="#">Attune<span>Talk</span></a>
+    <nav aria-label="Main navigation">
+      <a class="current" href="#comparisons">Comparisons</a>
+      <a href="https://github.com/Wx-Fu/AttuneTalk#method">Method</a>
+      <a href="https://github.com/Wx-Fu/AttuneTalk">Code <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18 3 12l6-6m6 12 6-6-6-6"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div class="eyebrow">AAAI 2027 <span>Training-free video generation</span></div>
+      <h1 id="title">The voice. <span>The intended face.</span></h1>
+      <p>AttuneTalk connects semantic speaker–face binding with generation-time feedback.<br class="desktop-break"> Explore the conversations below and compare how each method brings them to life.</p>
+      <div class="facts" aria-label="Gallery overview"><span><strong id="sampleCount">—</strong> conversations</span><span><strong>7</strong> generation methods</span><span>GT reference for every scene</span></div>
+    </section>
+    <section id="comparisons" class="comparison-section" aria-labelledby="comparisonTitle">
+      <div class="section-heading"><div><span class="eyebrow">Qualitative comparisons</span><h2 id="comparisonTitle">Watch who speaks.</h2></div><span class="sample-position" id="samplePosition"></span></div>
+      <div class="sample-strip" id="sampleNav" role="group" aria-label="Choose a conversation"></div>
+      <div class="comparison-toolbar">
+        <div class="selectors" id="selectors">
+          <label>Baseline<select id="baselineSelect"><option value="hunyuanvideo">HunyuanVideo-Avatar</option><option value="multitalk">MultiTalk</option><option value="infinitetalk">InfiniteTalk</option><option value="interacthuman">InteractHuman</option><option value="playmate2">PlayMate2</option></select></label>
+          <label>AttuneTalk backbone<select id="oursSelect"><option value="attunetalk_hunyuan">HunyuanVideo-Avatar</option><option value="attunetalk_multi">MultiTalk</option></select></label>
+        </div>
+        <div class="view-switch" role="group" aria-label="Comparison layout"><button id="pairView" class="active" aria-pressed="true">Side by side</button><button id="allView" aria-pressed="false">All methods</button></div>
+      </div>
+      <div class="video-grid" id="videoGrid"></div>
+      <div class="transport" aria-label="Synchronized playback controls">
+        <div class="transport-main"><button class="play-button" id="playButton" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg><span>Play comparison</span></button><button class="icon-button" id="restartButton" aria-label="Restart comparison" title="Restart comparison"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button><span class="playback-status" id="playbackStatus" role="status">Loading conversations…</span></div>
+        <div class="timeline"><span id="currentTime">0:00</span><input id="seek" type="range" min="0" max="1" step="0.01" value="0" disabled aria-label="Comparison playback position"><span id="totalTime">0:00</span></div>
+        <div class="transport-options"><button id="soundButton" class="text-button" aria-pressed="true">Reference audio on</button><label class="speed-label">Speed<select id="speedSelect" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select></label></div>
+      </div>
+      <div class="under-player"><p>Playback stays aligned across the visible videos. Audio comes from the GT reference.</p><div class="sample-arrows"><button id="previousSample" aria-label="Previous conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button id="nextSample" aria-label="Next conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div></div>
+      <p class="error-message" id="errorMessage" role="alert" hidden></p>
+    </section>
+    <section class="about" aria-labelledby="aboutTitle"><div><span class="eyebrow">Behind the videos</span><h2 id="aboutTitle">Binding becomes feedback.</h2></div><p>A VLM infers which visible face, if any, corresponds to each speaker. AttuneTalk uses that plan to propose localized denoising edits and retain better continuations, addressing misbinding, cross-speaker leakage, and offscreen speech spill.</p><a href="https://github.com/Wx-Fu/AttuneTalk#method">Explore the method</a></section>
+  </main>
+  <footer><a class="wordmark" href="#">Attune<span>Talk</span></a><span>AAAI 2027 · Beijing University of Posts and Telecommunications</span><a href="https://github.com/Wx-Fu/AttuneTalk">GitHub</a></footer>
+  <noscript><p class="noscript">Enable JavaScript to select and synchronize the video comparisons.</p></noscript>
+</body>
+</html>

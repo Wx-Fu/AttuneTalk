@@ -20,4 +20,5 @@ outputs/
 *.bin
 *.log
 *.mp4
+!demo/media/**/*.mp4
 *.wav

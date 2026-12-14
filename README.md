@@ -10,9 +10,10 @@ Keqin Tang · Yingming Gao · Ya Li
 Beijing University of Posts and Telecommunications
 
 [![AAAI 2027](https://img.shields.io/badge/AAAI_2027-Accepted-7C5CBF?style=flat-square)](#citation)
+[![Video Demo](https://img.shields.io/badge/Video_Demo-Watch_comparisons-7C5CBF?style=flat-square)](https://wx-fu.github.io/AttuneTalk/)
 [![MIT License](https://img.shields.io/badge/License-MIT-4388CC?style=flat-square)](LICENSE)
 
-[Overview](#overview) · [Method](#method) · [Results](#results) · [Quick start](#quick-start) · [Citation](#citation)
+[Demo](https://wx-fu.github.io/AttuneTalk/) · [Overview](#overview) · [Method](#method) · [Results](#results) · [Quick start](#quick-start) · [Citation](#citation)
 
 </div>
 
@@ -23,6 +24,8 @@ Beijing University of Posts and Telecommunications
 AttuneTalk is a **training-free** framework that connects semantic speaker–face binding with generation-time feedback. Given a reference image and a conversation, a VLM infers which visible face, if any, corresponds to each speaker. Reward-based trajectory optimization then uses this plan to guide speaker-specific denoising edits and select continuations that better realize the intended binding.
 
 The framework addresses **misbinding**, **cross-speaker mouth-motion leakage**, and **offscreen speech spill**, and is evaluated on **MultiTalk** and **HunyuanVideo-Avatar**.
+
+**[Watch the video comparisons →](https://wx-fu.github.io/AttuneTalk/)** Browse eight conversations with GT references, synchronized playback, and side-by-side or all-method views.
 
 <p align="center">
   <img src="assets/overview.png" width="100%" alt="AttuneTalk: VLM-guided speaker–face binding and reward-based trajectory optimization.">
