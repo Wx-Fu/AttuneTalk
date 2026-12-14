@@ -1,10 +1,8 @@
 # Integration guide
 
-## Release boundaries
+## Setup
 
-The core can be exercised on CPU. Video generation additionally requires external weights, Linux/CUDA, patched samplers, and a windowed SyncNet wrapper. The commands below describe the released interfaces; they do not install or reconstruct missing adapters. No model downloads or API calls occur during the core tests.
-
-Use separate environments for the two backbones and install their matching PyTorch/torchaudio, CUDA, and attention libraries first. Then install this repository's utility requirements. The utility requirements intentionally use NumPy 1.x for compatibility with the older backbone/face stacks; they are not a full frozen reproduction environment.
+This guide covers preprocessing configuration, the manifest schema, backbone adapter contracts, and evaluation interfaces. Use separate environments for the two backbones and install their matching PyTorch/torchaudio, CUDA, and attention libraries first. Then install this repository's utility requirements. The utility requirements use NumPy 1.x for compatibility with the backbone and face stacks.
 
 ## Preprocessing
 

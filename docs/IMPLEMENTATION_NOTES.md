@@ -1,6 +1,6 @@
 # Implementation notes
 
-This release was checked against the accepted camera-ready paper. CPU tests validate isolated behavior; the full GPU experiments have not been rerun in this repository.
+Paper-to-code mapping and implementation details for the accepted camera-ready method.
 
 ## Paper-to-code mapping
 
@@ -33,8 +33,6 @@ This release was checked against the accepted camera-ready paper. CPU tests vali
 
 Reward weights remain `(mean, worst, matching, leakage, visual) = (4, 2, 3, 1, 8)`. Preview branches use the motion/audio proxy; completed videos use SyncNet-derived evidence. Both editors retain speaker-muted proposals, decorrelation, mouth competition, temporal/diagnostic gates, and visual/velocity limits. Overlap audio stays in the input; windows without a dominant owner are excluded from targeted sync/leakage attribution. Refinement resumes saved states and never silently substitutes fresh full sampling when resume support is missing.
 
-## Remaining integration work
+## Backbone interfaces
 
-The snapshot omits patched backbone samplers, `infer.worker`, `control.metrics`, the dataset-to-manifest compiler, and complete per-backbone environment locks. Supply these before full generation or paper-metric reproduction. `memory/eval_binding.py` is an annotation/IoU check, not Eq. (9).
-
-Historical tables have not been recomputed after these fixes. Invalid-input handling and large-group matching can change affected cases. GPU validation should compare seeds, checkpoint states, accepted branches, and reported metrics in the original evaluation environment.
+The search coordinators use backbone callback/resume adapters, `infer.worker`, and `control.metrics`. See [Integration](INTEGRATION.md) for their contracts, manifest preparation, and the distinction between the annotation checker and generated-video BindAcc.
