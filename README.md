@@ -23,7 +23,6 @@ Beijing University of Posts and Telecommunications
 
 AttuneTalk is a **training-free** framework for multi-person talking video generation. Given a reference image and a conversation, it addresses speaker–face misbinding, mouth-motion leakage between people, and unintended responses to offscreen speech. A VLM first infers who should drive each visible face. That binding then guides both denoising proposals and the decision to retain them.
 
-> **Release status:** This repository contains the method's core implementation and preprocessing scripts. It is a **partial research release**, not a complete end-to-end reproduction package. Backbone callback/resume adapters and the windowed SyncNet evaluation wrapper are not included. Core rewards and regression tests run independently; full video generation requires the interfaces described in [Integration](docs/INTEGRATION.md).
 
 ## Method
 
@@ -32,11 +31,11 @@ AttuneTalk is a **training-free** framework for multi-person talking video gener
 3. **Speaker-specific trajectory search.** Full and speaker-muted predictions provide denoising directions. Edits are decorrelated and localized to the assigned mouth and speaking interval. Short previews determine branch acceptance; **checkpoint branching does not query SyncNet**.
 4. **Selection and refinement.** Complete trajectories are rescored with SyncNet-derived binding evidence. The default search explores **four seeds**, refines the **top two from saved states**, and returns the highest-reward initial or refined candidate.
 
-The implementation follows the camera-ready method: binding provides feedback throughout generation, and the backbone parameters remain frozen. Overlapping audio still conditions generation; targeted edits require a dominant visible speaker. Joint optimization of simultaneous speakers is outside the current implementation.
+Binding provides feedback throughout generation while the backbone parameters remain frozen. Speaker-dominant windows guide targeted edits; all audio streams, including overlapping speech, remain in the backbone input.
 
 ## Results
 
-Selected paper results on **290 EasyCom / 310 HQ-OpenHumanVid clips**. These are reported research results, not measurements rerun by the repository's CPU tests.
+Results on **290 EasyCom / 310 HQ-OpenHumanVid clips**.
 
 | Method | BindAcc ↑ EasyCom / HQ | Sync-C ↑ EasyCom / HQ | FVD ↓ EasyCom / HQ | Consistency MOS ↑ |
 | --- | --- | --- | --- | --- |
@@ -49,59 +48,42 @@ The user study used 20 raters and 126 anonymized outputs, with source videos as 
 
 ## Getting started
 
-### 1. Run the core on CPU
-
-Use Python **3.10 or 3.11**. No model weights, GPU, or API key are needed for the matrix-level reward demo and core tests.
+Use Python **3.10 or 3.11**. The reward demo runs on CPU without model weights or an API key:
 
 ```bash
 git clone https://github.com/Wx-Fu/AttuneTalk.git
 cd AttuneTalk
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements.txt
 python -m scripts.demo_reward
-python -m pytest -q
 ```
 
-Tests cover exact assignment gaps against exhaustive search, PCM audio, explicit/offscreen plans, annotation failures, and concurrent queue updates. Tensor/callback tests run when PyTorch is installed; otherwise they are skipped. Install a compatible PyTorch build to include them.
+The demo compares intended and swapped speaker–face bindings using the local margin and global identifiability gap.
+
+For speaker evidence, semantic binding, and backbone integration, follow the [installation and integration guide](docs/INTEGRATION.md). Configuration templates are in `speaker/config.yaml` and `memory/pipeline.yaml`; API credentials are supplied through `ATTUNETALK_API_KEY`.
+
+The processing stages are:
+
+```text
+Reference image + conversation
+  → diarization, ASR, alignment, and acoustic captions
+  → face evidence and VLM speaker–face binding
+  → speaker-specific denoising proposals and preview selection
+  → multi-seed ranking and saved-state refinement
+  → output video
+```
+
+[examples/clips.example.json](examples/clips.example.json) illustrates the RTO input format. Each speaker's audio retains the original timeline, including silence. Face IDs use zero-based global indices; `"offscreen"`/`null` indicates no visible target.
+
+Search entry points:
 
 ```bash
-ruff check .
-python -m scripts.check_release
+python -m run_evolve.trajectory_search --help        # HunyuanVideo-Avatar
+python -m run_evolve.trajectory_search_multi --help  # MultiTalk
 ```
 
-### 2. Configure speaker evidence and semantic binding
-
-Full preprocessing additionally needs FFmpeg, matching PyTorch/torchaudio builds, DiariZen, WhisperX, WeSpeaker, InsightFace, and Qwen2-Audio. Follow [the configuration guide](docs/INTEGRATION.md#preprocessing) before running these stages.
-
-```bash
-cp speaker/config.yaml speaker/config.local.yaml
-cp memory/pipeline.yaml memory/pipeline.local.yaml
-# Edit the local copies with your dataset and checkpoint locations.
-```
-
-Credentials are environment-only. Set `ATTUNETALK_API_KEY` through your shell or secret manager. `ATTUNETALK_API_BASE_URL` optionally selects a compatible endpoint; `vlm.api_model` selects the model. The configuration follows the paper's GPT-5.5 setting.
-
-```bash
-python -m speaker.pipeline --source hq --config speaker/config.local.yaml --device cuda:0
-python -m speaker.qwen2_audio_caption --source hq --config speaker/config.local.yaml
-python -m memory.run_memory --source hq --cfg memory/pipeline.local.yaml --ngpus 1
-```
-
-For EasyCom, the semantic binding script builds stage-one evidence from provided participant transcripts. The ASR session pipeline is a separate path; automatic transfer of session captions into the per-clip binding inputs is not included.
-
-### 3. Integrate a generation backbone
-
-The search coordinators require **patched backbone interfaces**. Upstream backbones alone do not supply the missing adapters. Configure them as described in [Integration](docs/INTEGRATION.md#backbone-integration), then inspect the arguments:
-
-```bash
-python -m run_evolve.trajectory_search --help
-python -m run_evolve.trajectory_search_multi --help
-```
-
-Prepare a manifest following [examples/clips.example.json](examples/clips.example.json). It is a schema example; its media files are not bundled. Paths are relative to the manifest. Faces use **zero-based global `person_idx`**; `"offscreen"`/`null` means no visible face. Every speaker's generation audio must retain the original timeline, including silence; do not concatenate speaking turns.
-
-The Hunyuan coordinator uses four initial seeds and two saved-state refinements by default. The MultiTalk preparation path currently accepts at most two audio streams, including offscreen streams. Outputs include `best.mp4`, `search.json`, candidate scores, and refinement states.
+See [Integration](docs/INTEGRATION.md) for the required backbone interfaces, generation commands, and evaluation protocol, and [Implementation notes](docs/IMPLEMENTATION_NOTES.md) for code details.
 
 ## Repository layout
 
