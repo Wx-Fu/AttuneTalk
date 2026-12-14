@@ -1,0 +1,32 @@
+models_dir: /path/to/models
+
+diarizen:
+  model_dir: diarizen-wavlm-large-s80-md
+  embedding_model_dir: wespeaker-voxceleb-resnet34-LM
+  min_speakers: 1
+  max_speakers: 8
+
+whisperx:
+  model_dir: faster-whisper-large-v2
+  language: auto
+  compute_type: float16        # change to float32 if CPU-only
+  batch_size: 16
+
+# torchaudio WAV2VEC2_ASR_BASE_960H; .pth already at models_dir root
+align:
+  model_dir: wav2vec2-align
+
+data:
+  easycom_video_root: /path/to/EasyCom/Main/Video_Compressed
+  easycom_trans_root: /path/to/EasyCom/Main/Speech_Transcriptions
+  hq_json: /path/to/HQ-OpenHumanVid/hq_openhumanvid_multi_person_10k.json
+  output_root: /path/to/speaker/output
+
+audio:
+  sample_rate: 16000
+
+caption:
+  model_dir: Qwen2-Audio-7B-Instruct
+  max_new_tokens: 128
+  temperature: 0.0
+  prompt: "Describe the speaker's voice, speaking style, gender cue if clear, age cue if clear, accent cue if clear, and background acoustic context. Do not infer private identity."

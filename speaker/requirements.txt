@@ -1,0 +1,9 @@
+-r ../requirements.txt
+# Install matching torch/torchaudio builds using the backbone installation guide.
+av>=12
+transformers>=4.45,<5
+accelerate>=0.30
+huggingface-hub>=0.23
+faster-whisper>=1.0
+whisperx>=3.1
+# Install DiariZen from its upstream repository (see docs/INTEGRATION.md).

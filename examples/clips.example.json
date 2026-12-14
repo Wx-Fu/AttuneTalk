@@ -1,0 +1,23 @@
+[
+  {
+    "name": "conversation_001",
+    "source": "hq",
+    "first_frame": "assets/first_frame.png",
+    "frame_size": [1280, 720],
+    "prompt": "Two people having a conversation.",
+    "faces": [
+      {"person_idx": 0, "bbox_xyxy": [160, 140, 360, 400]},
+      {"person_idx": 1, "bbox_xyxy": [800, 140, 1000, 400]}
+    ],
+    "speakers": [
+      {"sid": "speaker_0", "audio_wav": "assets/speaker_0.wav"},
+      {"sid": "speaker_1", "audio_wav": "assets/speaker_1.wav"},
+      {"sid": "speaker_2", "audio_wav": "assets/speaker_2.wav"}
+    ],
+    "bindings": [
+      {"sid": "speaker_0", "person_idx": 1, "confidence": 0.9},
+      {"sid": "speaker_1", "person_idx": 0, "confidence": 0.8},
+      {"sid": "speaker_2", "person_idx": "offscreen", "confidence": 0.9}
+    ]
+  }
+]

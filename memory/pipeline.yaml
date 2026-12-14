@@ -1,0 +1,46 @@
+# Memory pipeline config (WeSpeaker + InsightFace + GPT-5.5 binding).
+
+source: hq          # hq | easycom
+
+paths:
+  hq:
+    speaker_json_root: /path/to/speaker/output/hq
+    video_root:        /path/to/HQ-OpenHumanVid
+    video_search_recursive: true
+    output_root:       /path/to/memory/output/hq
+  easycom:
+    speaker_json_root: /path/to/memory/output/easycom_stage1
+    video_root:        /path/to/EasyCom/Main/Video_Compressed
+    video_search_recursive: true
+    output_root:       /path/to/memory/output/easycom
+
+models:
+  wespeaker_repo:        /path/to/wespeaker
+  wespeaker_model_dir:   /path/to/models/wespeaker-voxceleb-resnet34-LM
+  insightface_root:      /path/to/models/insightface
+  insightface_pack:      buffalo_l
+
+audio:
+  sample_rate: 16000
+  min_utt_dur: 1.0
+  rep_top_k: 3              # 1-3 valid segments per sid
+  max_concat_dur: 12.0
+
+face:
+  det_size: 640
+  min_face_pix: 28
+
+prefilter:
+  bg_area_ratio_max: 0.008    # faces smaller than this fraction of frame -> background
+  bg_center_dist_min: 1.2     # faces farther from center than this (normalized) -> background
+
+vlm:
+  max_new_tokens: 512
+  temperature: 0.2
+  api_model: gpt-5.5
+  api_key_env: ATTUNETALK_API_KEY
+  base_url: ""
+
+run:
+  device: cpu
+  asr_excerpt_max_chars: 240
