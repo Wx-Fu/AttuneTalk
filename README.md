@@ -26,7 +26,7 @@ AttuneTalk is a **training-free** framework for multi-person talking video gener
 ## Method
 
 1. **Semantic binding.** Diarized speech, ASR, acoustic captions, and labeled face evidence produce an explicit partial one-to-one speaker–face plan. Offscreen speakers remain unbound; uncertain visible assignments carry lower weight.
-2. **Binding-aware feedback.** Local margins compare each intended pair with mismatches; a global gap compares the full binding with alternative assignments. Leakage and visual penalties complete the reward. Default weights are **(4, 2, 3, 1, 8)** across datasets and backbones.
+2. **Binding-aware feedback.** Local margins compare each intended pair with mismatches; a global gap compares the full binding with alternative assignments. Leakage and visual penalties complete the reward.
 3. **Speaker-specific trajectory search.** Full and speaker-muted predictions provide denoising directions. Edits are decorrelated and localized to the assigned mouth and speaking interval. Short previews determine branch acceptance; **checkpoint branching does not query SyncNet**.
 4. **Selection and refinement.** Complete trajectories are rescored with SyncNet-derived binding evidence. The default search explores **four seeds**, refines the **top two from saved states**, and returns the highest-reward initial or refined candidate.
 
@@ -34,7 +34,7 @@ Binding provides feedback throughout generation while the backbone parameters re
 
 ## Results
 
-Results on **290 EasyCom / 310 HQ-OpenHumanVid clips**.
+Selected results from **Table 1** on **290 EasyCom / 310 HQ-OpenHumanVid clips**.
 
 | Method | BindAcc ↑ EasyCom / HQ | Sync-C ↑ EasyCom / HQ | FVD ↓ EasyCom / HQ | Consistency MOS ↑ |
 | --- | --- | --- | --- | --- |
