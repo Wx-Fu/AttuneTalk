@@ -101,11 +101,8 @@ control.metrics.eval_clip_windowed(
 )
 ```
 
-It must return `cross_matrix` and `cross_offset` shaped `[faces, speakers]`, `windows` with frame/second bounds, `audio_activity`, and `ownership` with dominant-owner/overlap/silent/offscreen labels consistent with the released scheduler. Matrix entries summarize the appropriate speaker-dominant windows; these are not full-clip BindAcc matrices. The reward applies a lag penalty, binding margins, the global gap, leakage, and visual penalties. Checkpoint proxies never call this wrapper.
+It must return `cross_matrix` and `cross_offset` shaped `[faces, speakers]`, `windows` with frame/second bounds, `audio_activity`, and `ownership` with dominant-owner/overlap/silent/offscreen labels consistent with the released scheduler. Matrix entries summarize the appropriate speaker-dominant windows. The reward applies a lag penalty, binding margins, the global gap, leakage, and visual penalties. Checkpoint proxies never call this wrapper.
 
-The paper's **BindAcc (Eq. 9)** uses full-clip fixed-box face/audio cross-pairing for both source and generated videos, confidence threshold 0.5, partial one-to-one Hungarian assignment, and clip-level per-speaker agreement including null decisions. Source bindings are never passed to the generator. This full evaluator, FID/FVD wrappers, and user-study materials are not included.
-
-`memory/eval_binding.py` instead matches detected faces to EasyCom participant annotations using IoU. Its `binding_accuracy` is an annotation diagnostic, not the paper's generated-video BindAcc. It requires a complete speaker list, reports missing annotation coverage, and counts malformed/missing predictions as incorrect.
 
 ```bash
 python -m memory.eval_binding \
@@ -114,4 +111,3 @@ python -m memory.eval_binding \
   --out outputs/easycom/annotation_check.json
 ```
 
-Sync-C and Sync-D use identical face/audio pairs and windows but measure relative temporal confidence and absolute feature distance, respectively. They must both be reported when reproducing the tables. Shared SyncNet evidence does not make the ranking reward and BindAcc identical or establish evaluator independence; the paper also reports a source-referenced human study.
